@@ -1,22 +1,54 @@
-import { Image, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native"
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native"
 import { Button, ButtonText, Colors, Title, TitleLabel } from "../../constants/theme"
 import { useRouter } from "expo-router"
+import { useState } from "react";
+import { autenticacaoService } from "../../service/authenticationService";
+
 
 // export const Login = () => {
 export default function Login() {
 
+  const [email, setEmail] = useState("")
+  const [senha, setSenha] = useState("")
+  const [loading, setLoading] = useState(false);
+
   const router = useRouter();
 
-  function acessar() {
+  async function access() {
     // alert("teste")
     //navigate e o push -> listagem de tela renderizadas
     //ou Adiciona uma nova tela em cima da pilha.
     // router.navigate("/listaOs")
-    router.push("/listaOs")
+    // router.push("/listaOs")
     // login -> listaOs
     //replace -> Substitui a tela atual.
     // router.replace("/listaOs")
     // listaOs
+    // trim -> remove os espaços de email
+
+     const emailDigitado = email.trim();
+    const senhaDigitado = senha.trim();
+
+    if(!emailDigitado || !senhaDigitado ){
+      Alert.alert("Atenção ⚠👀", "Por favor, preencha o e-mail e senha.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await autenticacaoService.login({email: emailDigitado, senha: senhaDigitado})
+      router.replace("/listaOs")
+    } catch (error: any) {
+  console.log("Erro completo:", error.response?.data || error.message);
+  
+  if (error.response?.status === 401) {
+    Alert.alert("Erro!🚫❌", "E-mail ou senha inválidos");
+  } else {
+    Alert.alert("Erro de Conexão", "Não foi possível conectar ao servidor.");
+  }
+} finally {
+  setLoading(false);
+}
   }
 
   return (
@@ -34,21 +66,27 @@ export default function Login() {
         <View style={estilos.inputGroup}>
           <Text style={estilos.label}>E-mail</Text>
           <TextInput style={estilos.input}
-            placeholder="Digite seu e-mail"></TextInput>
+            placeholder="Digite seu e-mail" 
+            value={email}
+            onChangeText={setEmail}
+            />
         </View>
         <View style={estilos.inputGroup}>
           <Text style={estilos.label}>Senha</Text>
           <TextInput style={estilos.input}
             placeholder="Digite sua senha"
+            value={senha}
+            onChangeText={setSenha}
             secureTextEntry
-          // keyboardType="numeric"
-          // onChangeText={onChangeNumber}
-          // value={number}
-          ></TextInput>
+          />
         </View>
-        <TouchableOpacity style={estilos.btnLogin} onPress={acessar}>
-          <Text style={estilos.buttonText}>Acessar o sistema</Text>
-        </TouchableOpacity>
+        <TouchableOpacity style={estilos.btnLogin} onPress={access} disabled={loading}>
+	     {loading ? (
+	        <ActivityIndicator color="#FFFFFF" />
+	      ) : (
+	        <Text style={estilos.buttonText}>Acessar o sistema</Text>
+	      )}
+	  </TouchableOpacity>
       </View>
     </View>
   )
